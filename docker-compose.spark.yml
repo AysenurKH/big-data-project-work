@@ -1,0 +1,34 @@
+services:
+
+  spark-master:
+    image: apache/spark:3.5.7-java17-python3
+    hostname: spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.master.Master
+      - --host
+      - spark-master
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./src:/opt/project/src
+      - ./data:/opt/project/data
+
+  spark-worker:
+    image: apache/spark:3.5.7-java17-python3
+    hostname: spark-worker
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - --cores
+      - "2"
+      - --memory
+      - "2G"
+      - spark://spark-master:7077
+    depends_on:
+      - spark-master
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./src:/opt/project/src
+      - ./data:/opt/project/data
