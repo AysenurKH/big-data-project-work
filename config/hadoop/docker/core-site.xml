@@ -18,17 +18,7 @@
 
 <configuration>
     <property>
-        <name>dfs.replication</name>
-        <value>1</value>
-    </property>
-
-    <property>
-        <name>dfs.namenode.name.dir</name>
-        <value>file://${user.home}/hadoop_data/namenode</value>
-    </property>
-
-    <property>
-        <name>dfs.datanode.data.dir</name>
-        <value>file://${user.home}/hadoop_data/datanode</value>
+        <name>fs.defaultFS</name>
+        <value>hdfs://namenode:9000</value>
     </property>
 </configuration>

@@ -1,0 +1,30 @@
+services:
+  namenode:
+    image: sleep-project-hadoop:3.4.3
+    build:
+      context: ./config/hadoop/docker
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /data/namenode/current
+      HDFS_NAMENODE_OPTS: "-Xmx512m"
+    ports:
+      - "127.0.0.1:9870:9870"
+    volumes:
+      - namenode_data:/data/namenode
+
+  datanode:
+    image: sleep-project-hadoop:3.4.3
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    environment:
+      WAITFOR: namenode:9000
+      HDFS_DATANODE_OPTS: "-Xmx512m"
+    depends_on:
+      - namenode
+    volumes:
+      - datanode_data:/data/datanode
+
+volumes:
+  namenode_data:
+  datanode_data:
