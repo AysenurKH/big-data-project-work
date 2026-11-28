@@ -1,52 +1,41 @@
 # Hadoop notes
 
-## Context
-HDFS is being used with the purpose of storing the raw data. The operating mode of hadoop selected is Pseudo-distributed mode, meaning that the components run as separate processes but on the same computer. It's decided of using single-node as we're using and testing locally without multiple computers.
+Hadoop is now running in docker using 2 separete containers: Datanode and NameNode
 
 ## Environment
-- windows
-- unbuntu through WSL2
-- java OpenJDK 11.0.33.1
-- Pseudo-distributed
+- java OpenJDK 11
+- Docker and Docker Compose
 - replication factor 1
 - Hadoop 3.4.3
 
-## Config
-- `hadoop-env.sh` 
-- `core-site.xml` 
-- `hdfs-site.xml`
+## commands
+### Start Hadoop
 
-UI is at: http://localhost:9870
+Run from the repository root:
 
-## Commands
-NameNode has to be formatted before using HDFS for the first time. This initializes the filesystem metadata.
-```bash
-hdfs namenode -format
-```
-(run this command only once! o.o)
+´docker compose up -d --build´
 
-
-NameNode and DataNode separately to avoid ssh configuration.
-```bash
-hdfs --daemon start namenode
-hdfs --daemon start datanode
-```
-
+### Verify HDFS
 
 ```bash
-hdfs --daemon stop datanode
-hdfs --daemon stop namenode
+docker compose ps
+docker compose exec namenode hdfs dfsadmin -report
 ```
 
-Check that the NameNode and DataNode are running:
-```bash
-jps
-```
+UI at http://localhost:9870.
 
-Check storage capacity, active DataNodes and filesystem health:
-```bash
-hdfs dfsadmin -report
-```
+### Access HDFS
 
-## Configuration paths
-Is important to adjust the Java installation path and storage directories to mach your local environment.
+´docker compose exec namenode hdfs dfs -ls /´
+
+Internal HDFS address: hdfs://namenode:9000
+
+### Stop Hadoop
+
+´docker compose down´
+
+HDFS data is preserved in Docker volumes. Dont use docker compose down -v unless the goal is to delete the stored data.
+
+## testing/checking
+
+I tested the setup by using subject Bidslab00 from the dataset. A total of 21 files were successfully uploaded to HDFS
