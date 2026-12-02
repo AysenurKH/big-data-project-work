@@ -1,0 +1,5 @@
+MYDOCS
+/data/*
+!/data/info.md
+/downloads/*
+!/downloads/info.md
