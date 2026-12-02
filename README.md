@@ -35,3 +35,23 @@ The HDFS CLI should also print `Spark HDFS round trip`.
 
 To stop all four services and retain the HDFS volumes, use
 `docker compose -f docker-compose.yml -f docker-compose.spark.yml stop`.
+
+## Preprocess BIDSleep motion
+
+Pass one or more HDFS recording files or directories to `--input`. The loader
+recursively selects `motion.csv` and reads the participant and night from each
+file's `BidslabXX/<night>/motion.csv` path. Use a new `--output` directory under
+an HDFS parent writable by the Spark user.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.spark.yml exec -T spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.driver.host=spark-master /opt/project/src/preprocess_motion.py --input hdfs://namenode:9000/data --output hdfs://namenode:9000/processed/motion/full
+```
+
+Parquet stores the timestamp as decimal Unix seconds, with up to 18 fractional
+digits. The job drops rows with missing or invalid readings, removes identical
+parsed measurements within each recording, and counts the rows read back from
+Parquet. It retains the three axes and their vector magnitude in g. BIDSleep
+describes the axes as raw accelerometry, and the sample's magnitude is close
+to 1 g in quiet intervals. The public documentation does not identify the
+exact exported sensor field or its calibration, so the pipeline leaves ENMO
+out of the cleaned data. [BIDSleep documentation](https://physionet.org/content/bidsleep-dataset/1.0.1/README.md)
