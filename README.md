@@ -55,3 +55,27 @@ describes the axes as raw accelerometry, and the sample's magnitude is close
 to 1 g in quiet intervals. The public documentation does not identify the
 exact exported sensor field or its calibration, so the pipeline leaves ENMO
 out of the cleaned data. [BIDSleep documentation](https://physionet.org/content/bidsleep-dataset/1.0.1/README.md)
+
+## Aggregate movement into 30-second epochs
+
+`src/aggregate_motion.py` takes cleaned motion Parquet and recording metadata
+Parquet. Until the label converter is available, the metadata interface
+expects one row per `participant_id` and `night_id`, with `rec_start_unix`
+as decimal Unix seconds derived from `labels.mat` and `label_count` as the
+number of 30-second label positions. Include any unknown positions in that
+count so the time grid stays aligned. Convert the original Eastern wall
+time using `America/New_York` and resolve any ambiguous local time from
+source metadata before passing it to Spark.
+
+Epoch 1 covers `[rec_start_unix, rec_start_unix + 30)`. Samples at or after
+the end of the last labeled epoch, or before epoch 1, are excluded and
+counted. Every metadata epoch is retained, including empty ones. The
+output contains mean and maximum magnitude in g, sample standard deviation
+(null for fewer than two samples), sample count, and `is_incomplete` based
+on the required `--min-samples` threshold. Replace the paths and choose a
+coverage threshold for your recordings. The example uses 1,500 samples
+per epoch at a nominal 50 Hz.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.spark.yml exec -T spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.driver.host=spark-master /opt/project/src/aggregate_motion.py --motion '<motion-parquet-uri>' --metadata '<metadata-parquet-uri>' --min-samples 1500 --output '<new-epoch-parquet-uri>'
+```
