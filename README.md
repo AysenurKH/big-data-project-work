@@ -36,6 +36,19 @@ The HDFS CLI should also print `Spark HDFS round trip`.
 To stop all four services and retain the HDFS volumes, use
 `docker compose -f docker-compose.yml -f docker-compose.spark.yml stop`.
 
+## Data Ingestion
+
+Download and extract the dataset locally.
+
+You need to make sure the Hadoop containers are running before executing the ingestion script.
+
+Run the following command:
+
+```bash
+python src/ingest_data.py --dataset /the_path_to_the_dataset
+```
+The script uploads the dataset to `/raw` in HDFS and skips existing files and folders.
+
 ## Preprocess BIDSleep motion
 
 Pass one or more HDFS recording files or directories to `--input`. The loader
