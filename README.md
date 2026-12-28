@@ -49,6 +49,42 @@ python src/ingest_data.py --dataset /the_path_to_the_dataset
 ```
 The script uploads the dataset to `/raw` in HDFS and skips existing files and folders.
 
+## Sleep label conversion
+
+We use `expert_label` since these labels were manually reviewed. Unknown labels are kept to avoid messing up the epoch numbering.
+
+
+
+Start Hadoop and set the permissions if not already done.
+```bash
+docker compose exec -T namenode hdfs dfs -mkdir -p /processed
+docker compose exec -T namenode hdfs dfs -chown spark /processed
+```
+
+Change the dataset path to your own:
+```bash
+dataset="/path/to/extracted/dataset"
+docker compose -f docker-compose.yml -f docker-compose.spark.yml run --rm --no-deps \
+  -v "$dataset:/opt/project/bidsleep:ro" spark-master bash
+```
+
+Run inside the container:
+```javascript
+python3 -m pip install --target /tmp/sleep-label-deps scipy
+export PYTHONPATH="/tmp/sleep-label-deps${PYTHONPATH:+:$PYTHONPATH}"
+
+/opt/spark/bin/spark-submit --master 'local[2]' /opt/project/src/convert_sleep_labels.py \
+  --dataset /opt/project/bidsleep \
+  --labels-output hdfs://namenode:9000/processed/sleep_labels \
+  --metadata-output hdfs://namenode:9000/processed/recording_metadata
+```
+
+Install SciPy again for each new container and change the output paths if rerunning.
+
+
+
+Tested on all 253 recordings from 47 participants, resulting in 218,277 sleep labels. The recording metadata is used for movement aggregation.
+
 ## Preprocess BIDSleep motion
 
 Pass one or more HDFS recording files or directories to `--input`. The loader
@@ -71,11 +107,12 @@ out of the cleaned data. [BIDSleep documentation](https://physionet.org/content/
 
 ## Aggregate movement into 30-second epochs
 
-`src/aggregate_motion.py` takes cleaned motion Parquet and recording metadata
-Parquet. Until the label converter is available, the metadata interface
-expects one row per `participant_id` and `night_id`, with `rec_start_unix`
-as decimal Unix seconds derived from `labels.mat` and `label_count` as the
-number of 30-second label positions. Include any unknown positions in that
+`src/aggregate_motion.py` takes cleaned motion Parquet and the recording metadata
+Parquet from the label converter. Pass
+`hdfs://namenode:9000/processed/recording_metadata` to `--metadata` if you used
+the path above. The metadata has one row per `participant_id` and `night_id`.
+It stores `rec_start_unix` as decimal Unix seconds from `labels.mat` and
+`label_count` as the number of 30-second label positions. Include any unknown positions in that
 count so the time grid stays aligned. Convert the original Eastern wall
 time using `America/New_York` and resolve any ambiguous local time from
 source metadata before passing it to Spark.
