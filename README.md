@@ -85,6 +85,29 @@ Install SciPy again for each new container and change the output paths if rerunn
 
 Tested on all 253 recordings from 47 participants, resulting in 218,277 sleep labels. The recording metadata is used for movement aggregation.
 
+## Heart rate preprocessing
+
+We group the heart rate readings into 30-second epochs using the recording start time. For each epoch we calculate the average heart rate and count the readings. Epochs without readings are also kept.
+
+
+
+Run from the repo folder after converting the sleep labels, with Hadoop running.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.spark.yml run --rm --no-deps \
+  spark-master /opt/spark/bin/spark-submit --master 'local[2]' \
+  --conf spark.sql.shuffle.partitions=8 \
+  /opt/project/src/preprocess_heart_rate.py \
+  --input hdfs://namenode:9000/raw \
+  --metadata hdfs://namenode:9000/processed/recording_metadata \
+  --output hdfs://namenode:9000/processed/heart_rate
+```
+
+Use a different output path if running again.
+
+
+
+Tested on all 253 recordings. We got 218,277 epochs, of which 5,913 had no heart rate readings. In total we used 1,256,038 readings.
+
 ## Preprocess BIDSleep motion
 
 Pass one or more HDFS recording files or directories to `--input`. The loader
