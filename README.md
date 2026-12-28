@@ -152,3 +152,29 @@ per epoch at a nominal 50 Hz.
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.spark.yml exec -T spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.driver.host=spark-master /opt/project/src/aggregate_motion.py --motion '<motion-parquet-uri>' --metadata '<metadata-parquet-uri>' --min-samples 1500 --output '<new-epoch-parquet-uri>'
 ```
+
+## Awakening detection
+
+We detect nighttime awakenings and extract the five minutes of sleep before each awakening. The results are saved in HDFS under `/processed/awakening_windows`.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.spark.yml exec -T spark-master \
+  /opt/spark/bin/spark-submit --master 'local[2]' /opt/project/src/detect_awakenings.py \
+  --input hdfs://namenode:9000/processed/sleep_labels \
+  --output hdfs://namenode:9000/processed/awakening_windows
+```
+
+If the results already exist, skip the command above.
+
+
+
+We export local CSV copies for the analysis without changing the original Parquet files in HDFS.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.spark.yml exec -T spark-master \
+  /opt/spark/bin/spark-submit --master 'local[2]' /opt/project/src/export_awakening_csv.py
+```
+
+Open `notebooks/awakening_analysis.ipynb` and run all cells to view the results.
+
+
+
+With our current criteria, we included 1,181 out of 1,537 detected awakenings across 253 recordings.
